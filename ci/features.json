@@ -1,5 +1,6 @@
 {
   "agent_eval": false,
+  "ingestion": false,
   "rag": false,
   "docker": false,
   "integration": false

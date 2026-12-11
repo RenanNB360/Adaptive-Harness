@@ -10,5 +10,5 @@ dev = ["pytest>=8", "pytest-cov", "ruff"]
 
 [tool.pytest.ini_options]
 minversion = "8.0"
-testpaths = ["sdk/tests", "core/tests", "tests/architecture"]
+testpaths = ["sdk/tests", "core/tests", "tests/architecture", "tests/evaluation"]
 addopts = "--strict-markers --import-mode=importlib -ra"
