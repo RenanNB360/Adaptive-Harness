@@ -77,7 +77,7 @@ As pastas dos próximos módulos entram conforme o roteiro avança. A estrutura 
 - **Proteção da main:** após o repositório passar a público, o check `Validate Adaptive Harness` foi configurado como obrigatório para merge via pull request.
 - **Gate de ingestão:** a etapa `Run ingestion persistence tests` do CI fica desativada com `ingestion: false` em `ci/features.json`. As verificações existentes continuam obrigatórias.
 - **Ativação:** quando houver gravação, adicionar os testes em `tests/ingestion/` e definir `ingestion: true` na mesma entrega. A suíte deve verificar a persistência de arquivos aceitos, a ausência de registros após rejeição e a ausência de escrita parcial visível após falha. Se a opção for ativada sem testes, o pytest falha.
-- **Publicação:** a preparação do gate de ingestão segue na mesma entrega do golden dataset. Os dois gates têm sinalizadores independentes.
+- **Publicação:** a preparação do gate de ingestão foi enviada junto com o golden dataset na branch `ci/ingestion-golden-retrieval`, no [PR #1](https://github.com/RenanNB360/Adaptive-Harness/pull/1). Os dois gates têm sinalizadores independentes.
 
 
 ## Quinta entrada — 11/12/2026 às 17:10 (America/Sao_Paulo, UTC−03:00)
