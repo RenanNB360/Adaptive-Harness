@@ -1,0 +1,8 @@
+{"id":"rag_001","query":"Quais verificações o CI executa no código e no histórico do Git?","relevant_document_ids":["ci_checks","ci_secrets"]}
+{"id":"rag_002","query":"Quando a ingestão rejeita documentos acima do limite de tamanho?","relevant_document_ids":["ingestion_size"]}
+{"id":"rag_003","query":"O que acontece se a gravação falhar durante a ingestão?","relevant_document_ids":["ingestion_failure"]}
+{"id":"rag_004","query":"O que Recall@3 mede?","relevant_document_ids":["retrieval_metric"]}
+{"id":"rag_005","query":"Qual check deve passar antes do merge na main?","relevant_document_ids":["ci_branch"]}
+{"id":"rag_006","query":"Como descobrir se alguém colocou uma credencial numa revisão antiga?","relevant_document_ids":["ci_secrets"]}
+{"id":"rag_007","query":"Como impedir que metade de um documento fique disponível depois de um problema ao salvar?","relevant_document_ids":["ingestion_failure"]}
+{"id":"rag_008","query":"Qual índice usa vetores para achar documentos de conteúdo parecido?","relevant_document_ids":["retrieval_index"]}

@@ -36,8 +36,8 @@ jobs:
         run: |
           jq -er '
             if type != "object" then error("Expected a JSON object")
-            elif keys != ["agent_eval", "docker", "integration", "rag"] then
-              error("Expected agent_eval, docker, integration and rag flags")
+            elif keys != ["agent_eval", "docker", "ingestion", "integration", "rag"] then
+              error("Expected agent_eval, docker, ingestion, integration and rag flags")
             elif any(.[]; type != "boolean") then error("Feature flags must be booleans")
             elif .integration and (.docker | not) then error("integration requires docker")
             else to_entries[] | "\(.key)=\(.value)"
@@ -58,7 +58,7 @@ jobs:
       - name: Python syntax compilation
         run: python -m compileall -q sdk core tests
 
-      - name: Run SDK, Core and architecture tests
+      - name: Run baseline tests
         run: python -m pytest -q --cov=harness_sdk --cov=harness_core --cov-report=term-missing
 
       - name: Gitleaks secret scan
@@ -73,9 +73,13 @@ jobs:
         if: steps.features.outputs.agent_eval == 'true'
         run: python -m pytest -q tests/agent
 
-      - name: Run offline retrieval tests
+      - name: Run ingestion persistence tests
+        if: steps.features.outputs.ingestion == 'true'
+        run: python -m pytest -q tests/ingestion
+
+      - name: Run golden retrieval gate
         if: steps.features.outputs.rag == 'true'
-        run: python -m pytest -q tests/rag
+        run: python -m pytest -q -s tests/rag
 
       - name: Validate and build CI containers
         if: steps.features.outputs.docker == 'true'

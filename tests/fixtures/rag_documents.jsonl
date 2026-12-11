@@ -1,0 +1,8 @@
+{"id":"ci_checks","text":"O GitHub Actions executa lint e formatação com Ruff, compila o código Python e roda os testes com pytest."}
+{"id":"ci_secrets","text":"O Gitleaks verifica o histórico Git para detectar segredos registrados em commits."}
+{"id":"ingestion_size","text":"O pipeline de ingestão rejeita documentos que excedem o limite de tamanho antes de gravar o arquivo."}
+{"id":"ingestion_failure","text":"Se a gravação falhar, a ingestão deve desfazer a operação para evitar registros parciais visíveis."}
+{"id":"retrieval_index","text":"O índice de busca armazena embeddings dos documentos e recupera os IDs por similaridade vetorial."}
+{"id":"retrieval_metric","text":"Recall@3 mede a fração dos documentos relevantes que aparecem entre os três primeiros resultados da busca."}
+{"id":"ci_branch","text":"A proteção da branch main exige pull request e aprovação do check Validate Adaptive Harness."}
+{"id":"ui_index","text":"O índice do manual organiza os capítulos da interface por assunto e aponta as páginas de cada capítulo."}
