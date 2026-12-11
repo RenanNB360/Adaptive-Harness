@@ -1,0 +1,14 @@
+[project]
+name = "adaptive-harness"
+version = "0.1.0"
+description = "Ambiente de desenvolvimento do monorepo Adaptive Harness"
+requires-python = ">=3.12"
+license = "PolyForm-Noncommercial-1.0.0"
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-cov", "ruff"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["sdk/tests", "core/tests", "tests/architecture"]
+addopts = "--strict-markers --import-mode=importlib -ra"
