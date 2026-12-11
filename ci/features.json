@@ -1,0 +1,6 @@
+{
+  "agent_eval": false,
+  "rag": false,
+  "docker": false,
+  "integration": false
+}

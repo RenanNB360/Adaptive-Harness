@@ -61,3 +61,11 @@ As pastas dos próximos módulos entram conforme o roteiro avança. O destino pr
 - **Validação:** Ruff e quatro testes passaram em Python 3.12.16. Consulte o [registro da Etapa 00](../docs/implementation/00-estrutura-minima.md).
 - **Decisão de versionamento:** incluir `agent-docs/` no repositório para que os documentos acompanhem os clones nas duas máquinas. Esta decisão substitui a exclusão planejada na primeira entrada.
 - **Próximo incremento:** CI mínimo, seguido pelos contratos do SDK.
+
+## Terceira entrada — 11/12/2026 às 16:55 (America/Sao_Paulo, UTC−03:00)
+
+- **Autoria:** Codex (GPT-6).
+- **Escopo:** CI com um job no GitHub Actions para push, pull request e disparo manual. O job instala SDK e Core em Python 3.12, roda Ruff, compilação, pytest com cobertura e Gitleaks.
+- **Incrementos futuros:** os sinalizadores de avaliação de agentes, RAG, Docker e integração começam desligados em `ci/features.json`.
+- **Validação local:** actionlint, Ruff, compilação e quatro testes aprovados. Leitura dos quatro sinalizadores confirmada.
+- **Proteção de merge:** o GitHub recusou o acesso à proteção da `main` no plano atual para o repositório privado. O workflow pode rodar normalmente. Exigir a aprovação do check `Validate Adaptive Harness` antes do merge depende de habilitar proteção de branch para esse repositório.

@@ -1,0 +1,100 @@
+name: Adaptive Harness CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: adaptive-harness-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Validate Adaptive Harness
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Read feature flags
+        id: features
+        shell: bash
+        run: |
+          jq -er '
+            if type != "object" then error("Expected a JSON object")
+            elif keys != ["agent_eval", "docker", "integration", "rag"] then
+              error("Expected agent_eval, docker, integration and rag flags")
+            elif any(.[]; type != "boolean") then error("Feature flags must be booleans")
+            elif .integration and (.docker | not) then error("integration requires docker")
+            else to_entries[] | "\(.key)=\(.value)"
+            end
+          ' ci/features.json >> "$GITHUB_OUTPUT"
+
+      - name: Install development dependencies, SDK and Core
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --no-cache-dir --group dev -e ./sdk -e ./core
+
+      - name: Ruff lint
+        run: ruff check --output-format=github .
+
+      - name: Ruff format check
+        run: ruff format --check .
+
+      - name: Python syntax compilation
+        run: python -m compileall -q sdk core tests
+
+      - name: Run SDK, Core and architecture tests
+        run: python -m pytest -q --cov=harness_sdk --cov=harness_core --cov-report=term-missing
+
+      - name: Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
+          GITLEAKS_ENABLE_SUMMARY: "false"
+
+      - name: Run deterministic agent evaluation
+        if: steps.features.outputs.agent_eval == 'true'
+        run: python -m pytest -q tests/agent
+
+      - name: Run offline retrieval tests
+        if: steps.features.outputs.rag == 'true'
+        run: python -m pytest -q tests/rag
+
+      - name: Validate and build CI containers
+        if: steps.features.outputs.docker == 'true'
+        run: |
+          docker compose -f compose.ci.yaml config --quiet
+          docker compose -f compose.ci.yaml build
+
+      - name: Start temporary integration environment
+        if: steps.features.outputs.integration == 'true'
+        run: docker compose -f compose.ci.yaml up --detach --wait --wait-timeout 90
+
+      - name: Run integration tests
+        if: steps.features.outputs.integration == 'true'
+        run: python -m pytest -q tests/integration
+
+      - name: Show integration logs on failure
+        if: failure() && steps.features.outputs.integration == 'true'
+        run: docker compose -f compose.ci.yaml logs --no-color
+
+      - name: Remove integration containers and volumes
+        if: always() && steps.features.outputs.integration == 'true'
+        run: docker compose -f compose.ci.yaml down --volumes --remove-orphans
