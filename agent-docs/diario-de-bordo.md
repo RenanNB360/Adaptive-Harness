@@ -88,3 +88,46 @@ As pastas dos próximos módulos entram conforme o roteiro avança. A estrutura 
 - **Regra de aprovação:** todas as perguntas precisam recuperar ao menos um documento relevante entre as três primeiras posições. O log indica os IDs das perguntas que falharam. As quatro médias ficam disponíveis para diagnóstico.
 - **Ativação:** manter `rag: false` até existir retrieval. Na entrega do retriever, adicionar em `tests/rag/` um teste que indexe o corpus e chame `run_golden_gate(fixture, retrieve)` com a busca real. A função `retrieve(query, limit)` deve devolver os IDs de documento ordenados. Ativar `rag: true` junto com esse teste. As fixtures e os cálculos já são validados na suíte padrão.
 - **Validação local:** oito testes passaram, além de Ruff e actionlint. A busca real será validada quando o retriever estiver disponível.
+
+
+## Sexta entrada — 15/12/2026 às 10:40 (America/Sao_Paulo, UTC−03:00)
+
+- **Autoria:** Claude (Sonnet 5.5).
+- **Escopo:** correção das pendências da [auditoria da Etapa 00](../docs/implementation/auditoria-etapa-00.md) e migração do ambiente para o uv. Branch `chore/etapa-00-hardening`, ainda sem commit.
+- **Ambiente:** a raiz virou um workspace uv (`sdk` e `core`), com `uv.lock` versionado, `.python-version` 3.12 e `.venv/` gerenciado pelo uv. O `.venv` antigo (Python 3.14, vazio) foi removido. O CI usa `astral-sh/setup-uv` fixado por SHA e `uv sync --locked`.
+- **Tipagem:** mypy estrito sobre `sdk/`, `core/`, `tests/` e `ci/`, também no CI. Os pacotes publicam `py.typed`.
+- **Core e SDK:** `harness-core` declara `harness-sdk` como dependência. O teste de arquitetura passou a aceitar só biblioteca padrão e a lista de permissões, bloquear importações dinâmicas, conferir os metadados e falhar sem arquivos analisados. O próprio verificador tem casos de teste.
+- **pytest:** `pythonpath = ["."]` corrige o `pytest` puro, e os marcadores `integration`, `e2e`, `external` e `performance` foram registrados.
+- **Documentação:** ADR 0002, registro da Etapa 00 completo e README atualizado. A localização de `agent-docs/` agora consta no ADR.
+- **Validação local:** Ruff, formatação, mypy e 19 testes aprovados com `uv run` e com `pytest` puro. O workflow não foi executado no GitHub nem validado com actionlint (não instalado); falta ver a primeira execução no PR.
+
+
+## Sétima entrada — 15/12/2026 às 11:35 (America/Sao_Paulo, UTC−03:00)
+
+- **Autoria:** Claude (Sonnet 5.5, `claude-sonnet-5-5`).
+- **Escopo:** decisões do dono do repositório sobre as pendências levantadas na auditoria da Etapa 00. Tudo na branch `chore/etapa-00-hardening`, ainda sem commit. As entradas anteriores não foram alteradas.
+- **Decisões registradas no [ADR 0003](../docs/adr/0003-escopo-politicas-e-qualidade.md):**
+  - Projeto pessoal e não comercial, licença PolyForm Noncommercial 1.0.0. **Nenhuma contribuição externa é aceita.**
+  - Somente Python 3.12, sem suporte a múltiplas versões.
+  - Ferramentas de desenvolvimento com versões exatas e documentadas: actionlint-py 1.7.12.25, mypy 2.4.1, pytest 9.2.0, pytest-cov 7.1.0, ruff 0.17.7, setuptools 84.2.1.
+  - `uv.lock` versionado e atualizado só manualmente; sem bot de atualização.
+  - `.github/` e `ci/` passam a fazer parte da estrutura oficial.
+  - Testes sempre com dublês, sem rede, API ou serviço externo.
+  - Cobertura mínima de 90%.
+- **Código e configuração alterados:**
+  - `pyproject.toml`: versões do grupo `dev` fixadas com `==`; `setuptools` e `actionlint-py` adicionados; `[tool.coverage]` com `fail_under = 90` sobre `harness_sdk`, `harness_core` e `ci`; `testpaths` com `tests/packaging` e `tests/test_network_guard.py`; `conftest.py` incluído no mypy.
+  - `uv.lock` regenerado com as dependências novas.
+  - `conftest.py` novo: bloqueia sockets em todo teste que não seja marcado `integration` ou `external`.
+  - `tests/test_network_guard.py` novo, com 2 testes do bloqueio de rede.
+  - `tests/packaging/test_wheels.py` novo, com 6 testes: constrói os wheels do SDK e do Core sem isolamento de build e sem rede, compara o conteúdo com `src/`, confere exclusão de testes, metadados e a dependência do Core no SDK, e instala os wheels em um ambiente limpo importando fora do repositório. Verifiquei por mutação que um arquivo de dados fora do empacotamento faz o teste falhar.
+  - `.github/workflows/ci.yml`: nova etapa `actionlint`; pytest com `--cov` usando a configuração do `pyproject.toml`.
+- **Documentação alterada:**
+  - `docs/adr/0003-escopo-politicas-e-qualidade.md` (novo) e `CONTRIBUTING.md` (novo, informa que não há contribuições).
+  - `docs/adr/0002-ambiente-uv-lock-e-tipagem.md`: duas frases ajustadas (limite de Python e versões exatas).
+  - `README.md`: comando do actionlint, política de versões fixas, cobertura e testes dublados, seção de contribuições e link do ADR 0003.
+  - `agent-docs/HARNESS_PLATFORM_CONSOLIDATED.md`: nota de atualização no início; árvore da seção 1.1 e estrutura mínima da 1.2 com `.github/`, `ci/`, `agent-docs/`, `uv.lock`, `LICENSE` e `CONTRIBUTING.md`; linhas de Python, ambiente e tipagem decididas; política de cobertura e testes dublados; comandos de rotina com uv; licença na seção 24; objetivo 9 sem contribuições externas.
+  - `agent-docs/agent_harness_ci_github_actions.md`: exemplos trocados de pip para uv (`astral-sh/setup-uv`, `uv sync --locked`, `uv run`), grupo `dev` fixado e etapa de actionlint na ordem de adoção.
+  - `agent-docs/arquitetura-atual-e-decisoes-pendentes.md` (novo): resumo do que foi feito e do que falta decidir, atualizado com estas decisões.
+  - `docs/implementation/00-estrutura-minima.md` e `docs/implementation/auditoria-etapa-00.md`: atualizados com estes resultados.
+- **Validação local:** Ruff, formatação, mypy, actionlint e 27 testes aprovados com cobertura de 95,35% (mínimo de 90%); `uv lock --check` sem pendências. O workflow ainda não rodou no GitHub.
+- **Fora do repositório:** o uv 0.13.15 foi instalado em `~/.local/share/uv-bootstrap` com link em `~/.local/bin/uv`. Bloquear pull requests de terceiros é uma configuração do GitHub (Settings) que não foi alterada.

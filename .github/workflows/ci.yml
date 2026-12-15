@@ -25,10 +25,11 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.12"
+          enable-cache: false
 
       - name: Read feature flags
         id: features
@@ -44,22 +45,26 @@ jobs:
             end
           ' ci/features.json >> "$GITHUB_OUTPUT"
 
-      - name: Install development dependencies, SDK and Core
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install --no-cache-dir --group dev -e ./sdk -e ./core
+      - name: Install locked development dependencies, SDK and Core
+        run: uv sync --locked
 
       - name: Ruff lint
-        run: ruff check --output-format=github .
+        run: uv run ruff check --output-format=github .
 
       - name: Ruff format check
-        run: ruff format --check .
+        run: uv run ruff format --check .
+
+      - name: Type check
+        run: uv run mypy
+
+      - name: Lint GitHub Actions workflows
+        run: uv run actionlint
 
       - name: Python syntax compilation
-        run: python -m compileall -q sdk core tests
+        run: uv run python -m compileall -q sdk core tests
 
-      - name: Run baseline tests
-        run: python -m pytest -q --cov=harness_sdk --cov=harness_core --cov-report=term-missing
+      - name: Run baseline tests (mocked, offline, coverage >= 90%)
+        run: uv run pytest -q --cov --cov-report=term-missing
 
       - name: Gitleaks secret scan
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3
@@ -71,15 +76,15 @@ jobs:
 
       - name: Run deterministic agent evaluation
         if: steps.features.outputs.agent_eval == 'true'
-        run: python -m pytest -q tests/agent
+        run: uv run pytest -q tests/agent
 
       - name: Run ingestion persistence tests
         if: steps.features.outputs.ingestion == 'true'
-        run: python -m pytest -q tests/ingestion
+        run: uv run pytest -q tests/ingestion
 
       - name: Run golden retrieval gate
         if: steps.features.outputs.rag == 'true'
-        run: python -m pytest -q -s tests/rag
+        run: uv run pytest -q -s tests/rag
 
       - name: Validate and build CI containers
         if: steps.features.outputs.docker == 'true'
@@ -93,7 +98,7 @@ jobs:
 
       - name: Run integration tests
         if: steps.features.outputs.integration == 'true'
-        run: python -m pytest -q tests/integration
+        run: uv run pytest -q tests/integration
 
       - name: Show integration logs on failure
         if: failure() && steps.features.outputs.integration == 'true'

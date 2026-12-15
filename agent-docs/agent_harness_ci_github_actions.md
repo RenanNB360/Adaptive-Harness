@@ -2,6 +2,8 @@
 
 > **Objetivo:** validar cada `git push` usando somente GitHub Actions e ferramentas gratuitas, sem servidor permanente, sem runner próprio, sem API paga de LLM, sem modelo local de embeddings e sem banco ou dashboard persistente.
 >
+> **Atualização (15/12/2026):** o repositório real usa **uv** com `uv.lock` (ADR 0002), não pip. Os exemplos de `pyproject.toml` e do workflow abaixo foram ajustados para uv. O workflow efetivo está em `.github/workflows/ci.yml`.
+>
 > **Premissa do exemplo:** projeto Python. Os nomes das pastas, comandos e portas devem ser ajustados conforme a estrutura real do harness.
 
 ## 1. Arquitetura escolhida
@@ -115,13 +117,15 @@ requires-python = ">=3.12"
 dependencies = []
 
 [project.optional-dependencies]
-dev = [
-    "ruff",
-    "pytest",
-    "pytest-cov",
-]
 agent-eval = [
     "deepeval",
+]
+
+[dependency-groups]
+dev = [
+    "ruff==0.17.7",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
 ]
 
 [tool.setuptools.packages.find]
@@ -142,7 +146,7 @@ addopts = "-ra --tb=short"
 
 O extra `agent-eval` é instalado apenas quando `agent_eval` estiver habilitado. Assim, o pacote DeepEval não é baixado nos primeiros pushes.
 
-> Se o projeto ainda não for instalável com `pip install -e .`, ajuste o build-system/package discovery ou instale temporariamente as dependências a partir de `requirements-dev.txt`. O exemplo do workflow abaixo pressupõe um `pyproject.toml` instalável.
+> As dependências de desenvolvimento ficam no grupo `dev` (PEP 735) e são instaladas por `uv sync --locked` a partir do `uv.lock` versionado. O exemplo do workflow abaixo pressupõe um `pyproject.toml` e um `uv.lock` válidos.
 
 ## 5. Workflow principal: `.github/workflows/ci.yml`
 
@@ -177,10 +181,11 @@ jobs:
           # Gitleaks usa o histórico do Git para procurar segredos já commitados.
           fetch-depth: 0
 
-      - name: Set up Python
-        uses: actions/setup-python@v7
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10
         with:
           python-version: "3.12"
+          enable-cache: false
 
       - name: Read feature flags
         id: features
@@ -202,26 +207,24 @@ jobs:
             exit 1
           fi
 
-      - name: Install project and development dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install --no-cache-dir -e ".[dev]"
+      - name: Install locked project and development dependencies
+        run: uv sync --locked
 
       # -------------------------
       # 1. CODE QUALITY
       # -------------------------
 
       - name: Ruff lint
-        run: ruff check --output-format=github .
+        run: uv run ruff check --output-format=github .
 
       - name: Ruff format check
-        run: ruff format --check .
+        run: uv run ruff format --check .
 
       - name: Python syntax compilation
-        run: python -m compileall -q src tests
+        run: uv run python -m compileall -q src tests
 
       - name: Unit tests
-        run: pytest -q tests/unit --cov=agent_harness --cov-report=term-missing
+        run: uv run pytest -q tests/unit --cov=agent_harness --cov-report=term-missing
 
       # Verificação de segredos. Para repositório de conta pessoal, a Action
       # não exige GITLEAKS_LICENSE. Em contas de organização, consulte a licença.
@@ -239,11 +242,11 @@ jobs:
 
       - name: Install DeepEval (only when enabled)
         if: steps.features.outputs.agent_eval == 'true'
-        run: python -m pip install --no-cache-dir -e ".[agent-eval]"
+        run: uv sync --locked --extra agent-eval
 
       - name: Run deterministic agent tests
         if: steps.features.outputs.agent_eval == 'true'
-        run: pytest -q tests/agent
+        run: uv run pytest -q tests/agent
 
       # -------------------------
       # 3. RAG / RETRIEVAL (OPTIONAL)
@@ -251,7 +254,7 @@ jobs:
 
       - name: Run offline retrieval regression tests
         if: steps.features.outputs.rag == 'true'
-        run: pytest -q tests/rag
+        run: uv run pytest -q tests/rag
 
       # -------------------------
       # 4. DOCKER VALIDATION
@@ -283,7 +286,7 @@ jobs:
           BASE_URL: http://127.0.0.1:8000
           DATABASE_URL: postgresql://harness_test:harness_test@127.0.0.1:5432/harness_test
           REDIS_URL: redis://127.0.0.1:6379/0
-        run: pytest -q tests/integration
+        run: uv run pytest -q tests/integration
 
       - name: Show Docker Compose logs on failure
         if: failure() && steps.features.outputs.integration == 'true'
@@ -491,7 +494,7 @@ Não existe uma opção para mostrar logs de falha na interface e, ao mesmo temp
 
 ## 11. Ordem de adoção
 
-1. **Começar:** Ruff, compilação de sintaxe Python, Pytest unitário e Gitleaks.
+1. **Começar:** Ruff, mypy, actionlint, compilação de sintaxe Python, Pytest (cobertura mínima de 90%, tudo com dublês, sem rede) e Gitleaks.
 2. **Quando o core do agente existir:** habilitar `agent_eval` e adicionar testes com FakeLLM/MockLLM. DeepEval pode ser instalado somente nessa fase.
 3. **Quando o RAG existir:** habilitar `rag` e adicionar golden dataset com IDs de documentos e métricas determinísticas.
 4. **Quando houver Dockerfile:** habilitar `docker` e validar/buildar as imagens necessárias.
