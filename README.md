@@ -23,7 +23,7 @@ As versões das ferramentas são fixadas e só mudam manualmente (`uv lock --upg
 `uv.lock`). Só o Python 3.12 é suportado. A suíte exige cobertura mínima de 90% e usa apenas testes
 com dublês: nenhum teste acessa rede ou serviços externos.
 
-O SDK reúne os contratos compartilhados. O Core depende do SDK (declarado em
+O SDK (`harness_sdk`) reúne os contratos compartilhados: identificadores, versões, descritores, envelope de invocação, erros estruturados e as interfaces `Protocol` (ADR 0004). O Core depende do SDK (declarado em
 `core/pyproject.toml`) e nunca o contrário. O mypy roda em modo estrito sobre `sdk/`,
 `core/`, `tests/` e `ci/`. As decisões estão nos ADRs [0001](docs/adr/0001-empacotamento-python.md)
 [0002](docs/adr/0002-ambiente-uv-lock-e-tipagem.md) e

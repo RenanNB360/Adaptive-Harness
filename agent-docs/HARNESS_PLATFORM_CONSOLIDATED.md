@@ -1685,6 +1685,8 @@ flowchart TD
 
 ### Etapa 10 — Implementar Invocation Gateway
 
+> **Atualização de 15/12/2026 ([ADR 0005](../docs/adr/0005-tratamento-de-erros-no-gateway.md)):** esta etapa também implementa o tratamento de erros: classificação por tabela centralizada, sanitização com mensagens predefinidas, truncamento explícito (`…[truncado]`), logging padrão sanitizado do diagnóstico e resposta de emergência fixa se o próprio tratamento falhar.
+
 **Pré-requisitos:** 05,07–09.
 
 **Arquivos e áreas afetadas:** `core/.../invocation/`, `sdk/.../testing_sdk/`.
