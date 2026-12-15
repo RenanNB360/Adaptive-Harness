@@ -5,24 +5,36 @@ estabelece o empacotamento do SDK e do Core e os testes iniciais.
 
 ## Desenvolvimento local
 
-Com Python 3.12 e Bash, a partir da raiz do repositório:
+Pré-requisito: [uv](https://docs.astral.sh/uv/). O uv baixa o Python 3.12 indicado em
+`.python-version`, cria o ambiente em `.venv/` e instala SDK e Core em modo editável a
+partir de `uv.lock`. Não é necessário criar ou ativar o ambiente manualmente. A partir da
+raiz do repositório:
 
 ```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install --group dev -e ./sdk -e ./core
-ruff check .
-ruff format --check .
-python -m pytest
+uv sync --locked        # instala exatamente o que está em uv.lock
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy
+uv run actionlint
+uv run pytest -m "not integration and not e2e and not external and not performance"
 ```
 
-O SDK reúne os contratos compartilhados. O Core poderá usar esses contratos
-quando necessário. A política inicial de tipagem será aplicada primeiro aos
-contratos quando forem introduzidos.
+As versões das ferramentas são fixadas e só mudam manualmente (`uv lock --upgrade`, versionando o
+`uv.lock`). Só o Python 3.12 é suportado. A suíte exige cobertura mínima de 90% e usa apenas testes
+com dublês: nenhum teste acessa rede ou serviços externos.
+
+O SDK reúne os contratos compartilhados. O Core depende do SDK (declarado em
+`core/pyproject.toml`) e nunca o contrário. O mypy roda em modo estrito sobre `sdk/`,
+`core/`, `tests/` e `ci/`. As decisões estão nos ADRs [0001](docs/adr/0001-empacotamento-python.md)
+[0002](docs/adr/0002-ambiente-uv-lock-e-tipagem.md) e
+[0003](docs/adr/0003-escopo-politicas-e-qualidade.md).
 
 O [diário de bordo](agent-docs/diario-de-bordo.md) e os documentos de referência
 em `agent-docs/` são versionados com o projeto.
+
+## Contribuições
+
+Não são aceitas contribuições externas. Veja [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licença
 

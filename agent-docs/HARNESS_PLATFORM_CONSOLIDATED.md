@@ -20,6 +20,8 @@
 | Infraestrutura | Embedded, Docker Compose e cloud híbrida; APIs internas mantidas; sandbox isolado. |
 | Qualidade | Python, Ruff, pytest, testes cumulativos por etapa; Git e backups fora deste roteiro. |
 
+**Atualização de 15/12/2026 (ADR 0002 e 0003):** Python 3.12 fixo, sem suporte a múltiplas versões; ambiente com **uv** e `uv.lock` versionado e atualizado só manualmente; dependências de desenvolvimento com versões exatas; mypy estrito; cobertura mínima de 90% com testes 100% dublados, sem rede nem serviços externos; teste de wheel; `.github/` e `ci/` fazem parte da estrutura oficial; licença PolyForm Noncommercial 1.0.0; nenhuma contribuição externa é aceita. Onde o texto abaixo divergir, esta atualização e os ADRs prevalecem.
+
 **Leitura:** Parte I define arquitetura e contratos; Parte II define as 48 etapas e critérios de implementação. Para iniciar o repositório, consulte primeiro a estrutura-alvo e a estrutura mínima da Parte II (seções 1.1 e 1.2). Não gerar todas as pastas antecipadamente. Em conflitos, os requisitos normativos desta versão prevalecem sobre exemplos antigos. Exemplos de comandos, APIs e manifestos são propostas, não interfaces já implementadas.
 
 # Parte I — Arquitetura
@@ -62,7 +64,7 @@ O catálogo cresce em três dimensões: horizontalmente (novos módulos), vertic
 6. Segurança, observabilidade, controle de custos e confiabilidade desde as primeiras entregas.
 7. Composição declarativa, validada por código determinístico e reproduzível.
 8. Facilidade de desenvolvimento incremental, testes e substituição de tecnologias.
-9. Suporte progressivo a contribuições externas com SDK e política explícita de confiança.
+9. Extensão por plugins com SDK e política explícita de confiança. O repositório não aceita contribuições externas (ADR 0003); a extensão é feita por quem o clona.
 10. Ausência de dependência obrigatória de um único LLM, framework de agentes, banco vetorial ou provedor de nuvem.
 
 ### 1.3. Não objetivos iniciais
@@ -1111,7 +1113,7 @@ As seguintes escolhas são recomendações de projeto, não decisões tomadas pe
 | Estado durável | SQLite local / storage apropriado em produção | Concorrência, durabilidade, requisitos de retomada. |
 | Transportes | HTTP primeiro; gRPC/mensageria sob demanda | Medições de workload e complexidade. |
 | Nuvem | Cloud Run ou ECS/Fargate primeiro | Custo, segurança, limites, topologia e região. |
-| Licença e distribuição | A definir | Objetivos do repositório, licenças de dependências e contribuição. |
+| Licença e distribuição | **Decidido:** PolyForm Noncommercial 1.0.0; nenhuma contribuição externa é aceita (ADR 0003). | Licenças de dependências, quando entrarem as primeiras de terceiros. |
 
 A proposta assume prioridade inicial em facilidade de instalação, extensibilidade, execução local e baixo acoplamento, com expansão distribuída quando necessária. Não foram realizados benchmarks, implementação, testes de segurança ou validação de infraestrutura. O documento deve evoluir conforme evidências concretas, não ser tratado como garantia de viabilidade de cada combinação de tecnologia.
 
@@ -1145,16 +1147,18 @@ Links herdados dos documentos anteriores para consulta durante a implementação
 
 ```text
 harness-platform/
-├── HARNESS_PLATFORM_CONSOLIDATED.md
 ├── README.md
+├── LICENSE                        # PolyForm Noncommercial 1.0.0
+├── CONTRIBUTING.md                # informa que contribuições externas não são aceitas
 ├── AGENTS.md
 ├── CLAUDE.md
-├── pyproject.toml                 # projeto de desenvolvimento e configuração pytest
+├── agent-docs/                    # documentos de referência (este arquivo) e diário de bordo
+├── .github/workflows/ci.yml       # CI único (ADR 0003)
+├── ci/                            # sinalizadores de gates e avaliadores usados pelo CI
+├── pyproject.toml                 # workspace uv, grupo dev fixado, pytest, mypy e cobertura
+├── uv.lock                        # lock versionado, atualizado só manualmente
+├── .python-version                # 3.12
 ├── ruff.toml                      # configuração central de lint e formatação
-├── requirements/                  # dependências de ambientes reproduzíveis
-│   ├── dev.in
-│   ├── dev.lock                   # gerado pela ferramenta de resolução escolhida
-│   └── profiles/                  # locks Python por perfil de instalação, quando necessários
 ├── .env.example                   # nomes de variáveis, sem credenciais
 ├── docs/
 │   ├── adr/                       # decisões arquiteturais
@@ -1269,10 +1273,14 @@ A árvore é a visão de chegada, não um comando para gerar diretórios vazios.
 
 ```text
 harness-platform/
-├── HARNESS_PLATFORM_CONSOLIDATED.md
+├── agent-docs/HARNESS_PLATFORM_CONSOLIDATED.md
 ├── README.md
 ├── pyproject.toml
+├── uv.lock
 ├── ruff.toml
+├── .github/workflows/ci.yml
+├── ci/
+├── docs/adr/
 ├── docs/implementation/
 ├── sdk/
 │   ├── pyproject.toml
@@ -1383,14 +1391,14 @@ Uma nova estratégia (por exemplo, chunking hierárquico) normalmente entra em `
 
 | Tema | Ponto de partida proposto |
 |---|---|
-| Python | 3.12 como baseline conservadora; confirmar compatibilidade dos providers antes de fixar. Usar `requires-python` nos pacotes. |
+| Python | **Decidido:** 3.12 fixo; não haverá suporte a múltiplas versões (ADR 0003). Usar `requires-python` nos pacotes. |
 | Empacotamento | Pacotes instaláveis independentes com layout `src`, `pyproject.toml` e setuptools (ou backend equivalente escolhido no início). |
-| Ambiente | `venv` + pip; lock gerado por ferramenta de resolução escolhida. Opcionalmente adotar workspace uv em ADR; não manter dois workflows concorrentes. |
+| Ambiente | **Decidido:** workspace uv com `uv.lock` versionado e versões de desenvolvimento fixadas (ADR 0002 e 0003). Não há fluxo paralelo com pip. |
 | Contratos | `typing.Protocol`, dataclasses para valores internos, Pydantic para DTOs de fronteira e configuração quando necessário. |
 | Manifestos | TOML via `tomllib`; validação tipada; JSON Schema para contratos serializados. |
 | Testes | pytest, pytest-cov, fixtures, parametrização e doubles determinísticos. |
 | Lint / format | Ruff para ambos; não usar dois formatadores concorrentes. |
-| Tipagem | mypy ou Pyright (escolher um); primeiro nos contratos, depois ampliar. Ruff não substitui type checker. |
+| Tipagem | **Decidido:** mypy estrito (ADR 0002). Ruff não substitui type checker. |
 | HTTP | FastAPI + cliente HTTP com timeout, inicialmente síncrono para lógica do harness; escolher versão compatível quando implementar. |
 | Orquestração | Loop Python sequencial próprio antes de considerar frameworks de agentes. |
 | Logs / traces | API estável no SDK e instrumentação central; OpenTelemetry como implementação proposta. |
@@ -1445,22 +1453,20 @@ Instalar pacotes no ambiente em modo editável durante desenvolvimento; não man
 | Avaliação | Fixtures/golden datasets | Qualidade de tool calling, recuperação e resposta; separado de unitários. |
 | Performance | `tests/performance/` | Latência, throughput, custo e regressões com ambiente registrado. |
 
-Cada bug corrigido recebe teste de regressão. Cada capacidade recebe teste positivo e negativo. Testes de modelo usam respostas simuladas; avaliações com modelo real são explícitas e opcionais no ambiente local. Não confundir cobertura de código com qualidade. Recomenda-se começar com cobertura de 80% nos pacotes SDK/Core após a etapa 10, e elevar para 90% nos caminhos críticos de política e loop conforme a suíte amadurecer. Ausência de cobertura de um caso crítico não é compensada por porcentagem global.
+Cada bug corrigido recebe teste de regressão. Cada capacidade recebe teste positivo e negativo. Testes de modelo usam respostas simuladas; avaliações com modelo real são explícitas e opcionais no ambiente local. Não confundir cobertura de código com qualidade. **Decidido (ADR 0003):** cobertura mínima de 90% (`fail_under` no `pyproject.toml`), com todos os testes dublados: nenhum teste acessa rede, API ou serviço externo (um guard em `conftest.py` bloqueia sockets). Um teste de wheel constrói SDK e Core, compara o conteúdo com `src/` e instala em ambiente limpo. Ausência de cobertura de um caso crítico não é compensada por porcentagem global.
 
 ### 2.3. Comandos de rotina (Linux/macOS; adaptar ativação no Windows)
 
 ```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -U pip
-python -m pip install ruff pytest pytest-cov
-python -m pip install -e ./sdk -e ./core
-ruff check .
-ruff format --check .
-python -m pytest -m 'not integration and not e2e and not external and not performance'
+uv sync --locked
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy
+uv run actionlint
+uv run pytest -m 'not integration and not e2e and not external and not performance'
 ```
 
-Os comandos são de bootstrap ilustrativo; as versões e dependências finais devem ser resolvidas e fixadas no ambiente do projeto. Após gerar o lock, instalar a partir dele em vez de atualizar dependências indiscriminadamente. Acrescentar a instalação editável de cada pacote conforme a etapa. Os scripts Python futuros podem automatizar a seleção, mas não ocultar os comandos nem suprimir falhas. Quando uma etapa introduz integração, executá-la explicitamente (`python -m pytest caminho/do/teste -m integration`, com infraestrutura disponível). Rodar os testes anteriores cumulativamente. Testes de arquitetura e segurança determinísticos não devem ser excluídos por padrão.
+O lock é versionado e só é atualizado manualmente (`uv lock --upgrade`), quando o dono do repositório decidir; instalar sempre a partir dele. Acrescentar a instalação editável de cada pacote conforme a etapa. Os scripts Python futuros podem automatizar a seleção, mas não ocultar os comandos nem suprimir falhas. Quando uma etapa introduz integração, executá-la explicitamente (`python -m pytest caminho/do/teste -m integration`, com infraestrutura disponível). Rodar os testes anteriores cumulativamente. Testes de arquitetura e segurança determinísticos não devem ser excluídos por padrão.
 
 ### 2.4. Gate obrigatório para encerrar cada etapa
 

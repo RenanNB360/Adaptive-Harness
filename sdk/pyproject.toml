@@ -10,3 +10,6 @@ license = "PolyForm-Noncommercial-1.0.0"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+harness_sdk = ["py.typed"]

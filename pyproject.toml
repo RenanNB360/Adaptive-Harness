@@ -2,13 +2,54 @@
 name = "adaptive-harness"
 version = "0.1.0"
 description = "Ambiente de desenvolvimento do monorepo Adaptive Harness"
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.13"
 license = "PolyForm-Noncommercial-1.0.0"
 
 [dependency-groups]
-dev = ["pytest>=8", "pytest-cov", "ruff"]
+# Versões fixadas de propósito (ADR 0003). O projeto não acompanha novas versões.
+dev = [
+    "actionlint-py==1.7.12.25",
+    "harness-core",
+    "harness-sdk",
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.7",
+    "setuptools==84.2.1",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.uv.workspace]
+members = ["sdk", "core"]
+
+[tool.uv.sources]
+harness-core = { workspace = true }
+harness-sdk = { workspace = true }
 
 [tool.pytest.ini_options]
 minversion = "8.0"
-testpaths = ["sdk/tests", "core/tests", "tests/architecture", "tests/evaluation"]
+pythonpath = ["."]
+testpaths = ["sdk/tests", "core/tests", "tests/architecture", "tests/evaluation", "tests/packaging", "tests/test_network_guard.py"]
 addopts = "--strict-markers --import-mode=importlib -ra"
+markers = [
+    "integration: exige serviços externos ou Docker",
+    "e2e: fluxo completo entre módulos",
+    "external: acessa rede ou serviços de terceiros",
+    "performance: mede latência ou throughput",
+]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = ["sdk/src", "core/src"]
+explicit_package_bases = true
+files = ["sdk/src", "core/src", "sdk/tests", "core/tests", "tests", "ci", "conftest.py"]
+
+[tool.coverage.run]
+source = ["harness_sdk", "harness_core", "ci"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
