@@ -131,3 +131,41 @@ As pastas dos próximos módulos entram conforme o roteiro avança. A estrutura 
   - `docs/implementation/00-estrutura-minima.md` e `docs/implementation/auditoria-etapa-00.md`: atualizados com estes resultados.
 - **Validação local:** Ruff, formatação, mypy, actionlint e 27 testes aprovados com cobertura de 95,35% (mínimo de 90%); `uv lock --check` sem pendências. O workflow ainda não rodou no GitHub.
 - **Fora do repositório:** o uv 0.13.15 foi instalado em `~/.local/share/uv-bootstrap` com link em `~/.local/bin/uv`. Bloquear pull requests de terceiros é uma configuração do GitHub (Settings) que não foi alterada.
+
+
+## Oitava entrada — 15/12/2026 às 16:25 (America/Sao_Paulo, UTC−03:00)
+
+- **Autoria:** Claude (Sonnet 5.5, `claude-sonnet-5-5`).
+- **Escopo:** planejamento e implementação da Etapa 01 (contratos fundamentais do SDK). Trabalho na branch local `chore/etapa-00-hardening`, sem criar branch nova, a pedido do dono do repositório. As entradas anteriores não foram alteradas.
+- **Contexto desde a sétima entrada:** a Etapa 00 foi integrada na `main` pelo PR #2 (`dbb9d5a`) com o CI verde. O dono desativou os pull requests nas configurações do GitHub e vai limitar as interações a colaboradores.
+- **Decisões registradas (documentos novos):**
+  - Plano: `agent-docs/etapa-01-contratos-fundamentais-sdk.md`.
+  - ADR 0004 (contratos do SDK): `dataclass(frozen=True)` e `Protocol`, nenhuma dependência externa, `side_effect` `read_only`/`write`, `HealthReport` `healthy`/`degraded`/`unavailable`, `scope` como lista de chaves, limites do erro (2.048 / 20 / 64 / 1.024 / 16 KiB), rejeição de excessos com `INVALID_INPUT`, exceções tipadas por código.
+  - ADR 0005 (tratamento de erros): fica no Gateway de Invocação (Etapa 10), com mensagens predefinidas, truncamento `…[truncado]`, tabela de classificação, logging padrão sanitizado e resposta de emergência fixa.
+  - Documento mestre: nota na Etapa 10 sobre o tratamento de erros.
+- **Implementação (TDD, uma fatia por vez):** `harness_sdk` ganhou `errors.py`, `_validation.py`, `models/` (identificadores, versões, descritores, envelope) e `contracts/` (ciclo de vida, registro, tratador de invocação e política), com API pública explícita em `__init__.py`. Novo teste de arquitetura `tests/architecture/test_sdk_contract_boundaries.py` (sem frameworks de IA e sem cópias de classes do SDK no Core).
+- **Valores que escolhi onde as decisões não fixavam:** `HealthReport.detail` e `PolicyDecision.reason` até 256 caracteres; restrição de versão até 64 caracteres; profundidade JSON até 32. Estão em `docs/implementation/01-contratos-fundamentais-sdk.md` para revisão.
+- **Validação local:** Ruff, formatação, mypy estrito, actionlint e 305 testes aprovados, cobertura de 99,34%. Uma mutação no Core (importar `openai` e copiar `ModuleDescriptor`) derrubou três testes de arquitetura, como esperado.
+- **Documentação alterada:** `docs/implementation/01-contratos-fundamentais-sdk.md` (novo), status do ADR 0004, status do plano da Etapa 01 e README.
+- **Pendências:** o CI desta etapa ainda não rodou no GitHub. A revisão de código (`code-review`) e o commit foram feitos em seguida na mesma sessão. O arquivo `agent-docs/arquitetura-atual-e-decisoes-pendentes.md` aparece como apagado no Git e não foi tocado.
+
+
+## Nona entrada — 15/12/2026 às 16:50 (America/Sao_Paulo, UTC−03:00)
+
+- **Autoria:** Claude (Sonnet 5.5, `claude-sonnet-5-5`).
+- **Escopo:** revisão de código da Etapa 01 (padrões e spec, em paralelo) e correções antes do commit. As entradas anteriores não foram alteradas.
+- **Corrigido:** `ValueError` vazando com inteiros gigantes em `StructuredError` e em `Version`/`VersionConstraint` (agora `INVALID_INPUT`; componentes de versão até 2³¹−1 e texto até 32 caracteres); `assert isinstance` usado como validação, trocado por `frozen_mapping`; `reject` unificado em `errors.py`; nomes de campo mais específicos no envelope; renomeada uma variável `copy` que sombreava o módulo da biblioteca padrão.
+- **Testes acrescentados ou removidos:** fronteira exata de 16 KiB (aceita 16.384 bytes, rejeita 16.385), rejeição sem repetir o valor em chave, valor, número de entradas e tamanho total, ausência de `retryable` em todas as exceções tipadas, inteiros gigantes; removido um teste tautológico da API pública.
+- **Validação local:** Ruff, formatação, mypy estrito, actionlint e 322 testes aprovados, cobertura de 99,18%; `pytest` puro também passa.
+- **Deixado como julgamento** (registrado em `docs/implementation/01-contratos-fundamentais-sdk.md`): repetição entre os `from_dict`, `cast` e `# type: ignore` neles, tamanho de `descriptors.py` e `errors.py`, e a reatribuição de `HarnessError.code` na instância.
+- **Commit:** feito na branch local `chore/etapa-00-hardening`, sem criar branch nova e sem publicar (nenhum `push`). O arquivo `agent-docs/arquitetura-atual-e-decisoes-pendentes.md`, que aparece como apagado, não foi incluído.
+
+
+## Décima entrada — 15/12/2026 às 16:27 (America/Sao_Paulo, UTC−03:00)
+
+- **Autoria:** Claude (Sonnet 5.5, `claude-sonnet-5-5`).
+- **Escopo:** nova rodada de revisão de código da Etapa 01, verificações completas e publicação em branch própria. As entradas anteriores não foram alteradas.
+- **Correção de registro:** a nona entrada traz o horário 16:50 por engano. O horário real era por volta de 16:25. Ela foi mantida como estava, de acordo com a regra de não reescrever entradas anteriores.
+- **Revisão de código (padrões e spec, em paralelo):** sem violação rígida de padrões. Corrigido: `ContractId` aceitava hífen no fim (`a-.v1`), com teste novo (falhou antes da correção); rótulo de erro enganoso quando um texto não codificável estava em `details`, com teste novo. Ficam como julgamento: repetição entre os `from_dict`, `cast` e `# type: ignore` neles, regras de validação além do plano (listadas no registro da etapa), DTOs com mapas não hasheáveis e dublês dos testes de contrato que só provam conformidade estrutural.
+- **Verificações:** Ruff, formatação, mypy estrito, actionlint, `uv lock --check` e 326 testes aprovados com cobertura de 99,18% (mínimo de 90%, sem necessidade de ampliar); `pytest` puro também passa.
+- **Publicação:** branch nova a partir de `origin/main`, com um único commit da Etapa 01. O nome usa `HH-MM` no lugar de `HH:MM`, porque dois-pontos não são válidos em nomes de branch do Git. O arquivo `agent-docs/arquitetura-atual-e-decisoes-pendentes.md`, que aparece como apagado, não foi incluído.
